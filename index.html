@@ -1070,13 +1070,40 @@ document.getElementById("fImageFile").onchange = (e) => {
   reader.readAsDataURL(file);
 };
 
+function parseTextIntoFields(titleHint, raw, sourceUrl) {
+  const lines = raw.split(/\r?\n/).map(l => l.replace(/^[#*>-]+\s*/, "").trim()).filter(Boolean);
+  let title = titleHint || "";
+  const ings = [], steps = [];
+  let mode = "";
+  for (const line of lines) {
+    if (!title && !/^(\[|재료|만드는|조리|\d+[\.\)])/.test(line) && line.length <= 60) { title = line; continue; }
+    if (/^(\[|<|■|▶|📌|🧂)?\s*(재료|준비물|양념|ingredients?)/i.test(line)) { mode = "ing"; continue; }
+    if (/^(\[|<|■|▶|📌|👩‍🍳)?\s*(만드는\s*법|조리|레시피|순서|directions?|steps?)/i.test(line)) { mode = "step"; continue; }
+    if (/^\d+[\.\)]\s*/.test(line)) {
+      steps.push(line.replace(/^\d+[\.\)]\s*/, "").trim());
+      mode = "step";
+    } else if (mode === "ing") {
+      ings.push(line.replace(/^[-•·*]\s*/, "").trim());
+    } else if (mode === "step") {
+      steps.push(line.replace(/^[-•·*]\s*/, "").trim());
+    } else if (/(g|ml|큰술|작은술|스푼|컵|개|모|쪽|약간)/.test(line) && line.length <= 45) {
+      ings.push(line.replace(/^[-•·*]\s*/, "").trim());
+    }
+  }
+  document.getElementById("fTitle").value = title || "새 레시피";
+  document.getElementById("fSourceUrl").value = sourceUrl || "";
+  document.getElementById("fIngredients").value = ings.join("\n");
+  document.getElementById("fSteps").value = steps.join("\n");
+}
+
 document.getElementById("runUrlImportBtn").onclick = async () => {
   const url = document.getElementById("importUrlInput").value.trim();
   const msg = document.getElementById("importUrlMsg");
-  if (!url) { msg.textContent = "주소를 먼저 붙여넣어 주세요."; return; }
+  if (!url || !/^https?:\/\//i.test(url)) { msg.textContent = "올바른 웹 주소(http/https)를 붙여넣어 주세요."; return; }
   document.getElementById("fSourceUrl").value = url;
+
   if (/youtube\.com|youtu\.be/i.test(url)) {
-    msg.textContent = "유튜브 제목을 불러오는 중이에요...";
+    msg.textContent = "유튜브 정보를 불러오는 중이에요...";
     try {
       const res = await fetch("https://noembed.com/embed?url=" + encodeURIComponent(url));
       const data = await res.json();
@@ -1088,7 +1115,25 @@ document.getElementById("runUrlImportBtn").onclick = async () => {
       }
     } catch {}
   }
-  msg.textContent = "웹 버전에서는 보안상 본문 자동 추출이 제한돼요. 원본 링크를 채워 드렸으니 설명란을 복사해 '텍스트 붙여넣기'에 넣어 주세요!";
+
+  msg.textContent = "웹페이지에서 레시피 내용을 읽어오는 중이에요...";
+  try {
+    let target = url.replace("://blog.naver.com", "://m.blog.naver.com");
+    const res = await fetch("https://r.jina.ai/" + target);
+    if (res.ok) {
+      const text = await res.text();
+      if (text && text.length > 80 && !/Warning: Target URL returned error 40[13]/i.test(text)) {
+        const mTitle = text.match(/^Title:\s*(.+)$/m);
+        const body = text.split(/Markdown Content:/i)[1] || text;
+        parseTextIntoFields(mTitle ? mTitle[1].trim() : "", body, url);
+        setAddMode("manual");
+        showToast("불러온 내용을 확인하고 저장해 주세요!");
+        return;
+      }
+    }
+  } catch {}
+
+  msg.textContent = "이 사이트(인스타·로그인 페이지 등)는 보안상 자동 읽기가 막혀 있어요. 본문을 복사해 '텍스트 붙여넣기'에 넣어 주세요!";
   setAddMode("paste");
 };
 
