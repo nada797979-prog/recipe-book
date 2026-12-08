@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>나만의 레시피 북</title>
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#E85D2A" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<style>
+  :root {
+    --bg: #FAF8F5;
+    --surface: #FFFFFF;
+    --surface-2: #F3EFE9;
+    --border: #E7E0D6;
+    --text: #1F1D1A;
+    --muted: #78716C;
+    --accent: #E85D2A;
+    --accent-hover: #D44E1D;
+    --accent-soft: #FFF0EA;
+    --green: #2A7B4C;
+    --green-soft: #EAF6EE;
+    --danger: #D93838;
+    --shadow: 0 2px 10px rgba(31, 29, 26, 0.06);
+    --radius: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141311;
+      --surface: #1E1C19;
+      --surface-2: #292622;
+      --border: #38332D;
+      --text: #F5F2ED;
+      --muted: #A39B91;
+      --accent: #FF7847;
+      --accent-hover: #FF8E63;
+      --accent-soft: #38221A;
+      --green: #4ADE80;
+      --green-soft: #173322;
+      --danger: #F87171;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    line-height: 1.5;
+  }
+  .app-shell {
+    max-width: 960px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    padding: 16px 16px calc(88px + env(safe-area-inset-bottom));
+  }
+  /* Header */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 14px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-icon {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: var(--accent); color: #fff;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .brand h1 {
+    margin: 0; font-family: "Jua", "Pretendard", sans-serif;
+    font-size: 22px; font-weight: 400; letter-spacing: -0.02em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .brand-sub { font-size: 12px; color: var(--muted); }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .btn-primary {
+    border: none; background: var(--accent); color: #fff;
+    padding: 10px 15px; border-radius: 999px; font-weight: 700; font-size: 14px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    font-family: inherit;
+  }
+  .btn-primary:active { transform: scale(0.97); }
+  .btn-secondary {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 8px 13px; border-radius: 999px; font-weight: 600; font-size: 13px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    text-decoration: none; font-family: inherit;
+  }
+  .btn-ghost {
+    border: none; background: transparent; color: var(--muted);
+    padding: 8px 10px; border-radius: 10px; font-weight: 600; font-size: 13px;
+    cursor: pointer; font-family: inherit;
+  }
+  /* Search & Filter */
+  .search-wrap {
+    position: relative; margin-bottom: 12px;
+  }
+  .search-input {
+    width: 100%; padding: 12px 40px 12px 40px;
+    border-radius: 14px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text);
+    font-size: 15px; font-family: inherit; outline: none;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-icon {
+    position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); pointer-events: none;
+  }
+  .search-clear {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    border: none; background: var(--surface-2); color: var(--muted);
+    width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+    display: none; place-items: center; font-size: 12px;
+  }
+  .chips {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px;
+    scrollbar-width: none; min-width: 0;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0; border: 1px solid var(--border); background: var(--surface);
+    color: var(--muted); padding: 7px 14px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .chip.active {
+    background: var(--text); color: var(--bg); border-color: var(--text);
+  }
+  /* Recipe Grid */
+  .recipe-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (min-width: 680px) {
+    .recipe-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  }
+  .recipe-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    box-shadow: var(--shadow); cursor: pointer;
+    display: flex; flex-direction: column; min-width: 0;
+    transition: transform 0.12s ease;
+  }
+  .recipe-card:active { transform: scale(0.985); }
+  .card-thumb {
+    position: relative; width: 100%; aspect-ratio: 4 / 3;
+    background: var(--surface-2); overflow: hidden;
+    display: grid; place-items: center;
+  }
+  .card-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .fav-btn {
+    position: absolute; top: 8px; right: 8px;
+    width: 32px; height: 32px; border-radius: 50%;
+    border: none; background: rgba(255,255,255,0.88); color: #A8A29E;
+    display: grid; place-items: center; cursor: pointer; font-size: 16px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+  }
+  .fav-btn.on { color: #E85D2A; }
+  .card-body { padding: 11px 12px 13px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .card-cat {
+    font-size: 11px; font-weight: 700; color: var(--accent);
+    background: var(--accent-soft); padding: 2px 8px; border-radius: 6px;
+    align-self: flex-start;
+  }
+  .card-title {
+    margin: 0; font-size: 15px; font-weight: 700; line-height: 1.35;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .card-meta {
+    margin-top: auto; font-size: 12px; color: var(--muted);
+    display: flex; align-items: center; gap: 8px;
+  }
+  /* Empty state */
+  .empty-box {
+    text-align: center; padding: 44px 20px;
+    background: var(--surface); border: 1px dashed var(--border);
+    border-radius: var(--radius); color: var(--muted);
+  }
+  /* Shopping & Meal Plan */
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+  }
+  .shop-add-row { display: flex; gap: 8px; margin-bottom: 14px; }
+  .shop-add-row input {
+    flex: 1; min-width: 0; padding: 11px 14px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    font-size: 14px; font-family: inherit; outline: none;
+  }
+  .shop-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 4px; border-bottom: 1px solid var(--border);
+  }
+  .shop-item:last-child { border-bottom: none; }
+  .shop-check {
+    width: 22px; height: 22px; border-radius: 7px; border: 2px solid var(--border);
+    background: transparent; display: grid; place-items: center; cursor: pointer; flex-shrink: 0;
+    color: #fff; font-size: 13px;
+  }
+  .shop-item.done .shop-check { background: var(--green); border-color: var(--green); }
+  .shop-item.done .shop-text { text-decoration: line-through; color: var(--muted); }
+  .shop-text { flex: 1; min-width: 0; font-size: 15px; }
+  .shop-src { font-size: 11px; color: var(--muted); display: block; }
+  /* Meal Plan */
+  .meal-day {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .meal-day:last-child { border-bottom: none; }
+  .meal-day-head { font-weight: 700; font-size: 14px; color: var(--accent); }
+  .meal-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .meal-slot {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px; cursor: pointer; min-width: 0;
+  }
+  .meal-slot-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .meal-slot-val {
+    font-size: 13px; font-weight: 600; margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  /* Bottom Nav */
+  .bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+    display: flex; justify-content: space-around;
+  }
+  .nav-btn {
+    border: none; background: transparent; color: var(--muted);
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 6px 16px; font-size: 11px; font-weight: 600; cursor: pointer;
+    font-family: inherit;
+  }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn span.ico { font-size: 19px; line-height: 1.2; }
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(15, 14, 12, 0.55);
+    display: none; align-items: flex-end; justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  @media (min-width: 680px) {
+    .modal-backdrop { align-items: center; padding: 20px; }
+  }
+  .modal-sheet {
+    width: 100%; max-width: 680px; max-height: 92dvh;
+    background: var(--surface); color: var(--text);
+    border-radius: 22px 22px 0 0;
+    overflow-y: auto;
+    padding: 18px 18px calc(24px + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 680px) {
+    .modal-sheet { border-radius: 22px; max-height: 88dvh; }
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 14px;
+    position: sticky; top: -18px; background: var(--surface);
+    padding: 6px 0 10px; z-index: 5; border-bottom: 1px solid var(--border);
+  }
+  .modal-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
+  .detail-hero {
+    width: 100%; max-height: 240px; object-fit: cover;
+    border-radius: 14px; margin-bottom: 12px; display: block;
+    background: var(--surface-2);
+  }
+  .scale-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface-2); padding: 10px 14px; border-radius: 14px;
+    margin: 12px 0;
+  }
+  .scale-ctrl { display: flex; align-items: center; gap: 10px; }
+  .scale-btn {
+    width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text); font-weight: 700; font-size: 16px;
+    cursor: pointer;
+  }
+  .section-title {
+    font-size: 15px; font-weight: 700; margin: 16px 0 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .ing-row {
+    display: flex; align-items: center; gap: 10px; padding: 8px 4px;
+    border-bottom: 1px solid var(--border); font-size: 14px; cursor: pointer;
+  }
+  .ing-row.checked span.txt { text-decoration: line-through; color: var(--muted); }
+  .step-card {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px 14px; margin-bottom: 10px;
+  }
+  .step-num {
+    font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 700;
+    color: var(--accent); margin-bottom: 4px;
+  }
+  .step-timer-btn {
+    margin-top: 8px; border: 1px solid var(--accent); background: var(--accent-soft);
+    color: var(--accent); padding: 5px 11px; border-radius: 999px;
+    font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  /* Cook Mode */
+  .cook-overlay {
+    position: fixed; inset: 0; z-index: 80;
+    background: var(--bg); color: var(--text);
+    display: none; flex-direction: column;
+    padding: 18px 20px calc(20px + env(safe-area-inset-bottom));
+  }
+  .cook-overlay.open { display: flex; }
+  .cook-body {
+    flex: 1; display: flex; flex-direction: column; justify-content: center;
+    max-width: 640px; margin: 0 auto; width: 100%;
+  }
+  .cook-step-badge {
+    font-family: "JetBrains Mono", monospace; font-size: 14px; font-weight: 700;
+    color: var(--accent); margin-bottom: 12px;
+  }
+  .cook-step-text {
+    font-size: 24px; font-weight: 700; line-height: 1.48; word-break: keep-all;
+  }
+  .timer-box {
+    margin-top: 24px; padding: 16px; border-radius: 16px;
+    background: var(--surface); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .timer-digits {
+    font-family: "JetBrains Mono", monospace; font-size: 32px; font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  /* Forms */
+  .seg-tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: var(--surface-2); padding: 4px; border-radius: 12px; margin-bottom: 14px;
+  }
+  .seg-tab {
+    border: none; background: transparent; color: var(--muted);
+    padding: 8px 6px; border-radius: 9px; font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+  }
+  .seg-tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+  .field input, .field textarea, .field select {
+    width: 100%; padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    font-size: 14px; font-family: inherit; outline: none;
+  }
+  .field textarea { min-height: 92px; resize: vertical; }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(82px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: var(--text); color: var(--bg);
+    padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: all 0.2s ease; z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/>
+          <line x1="6" y1="17" x2="18" y2="17"/>
+        </svg>
+      </div>
+      <div style="min-width:0">
+        <h1>나만의 레시피 북</h1>
+        <div class="brand-sub" id="recipeCountSub">저장된 레시피 0개 · 무제한 무료</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      
+      <button class="btn-primary" id="openAddBtn" type="button">+ 추가</button>
+    </div>
+  </header>
+
+  <!-- TAB 1: RECIPES -->
+  <section id="tabRecipes">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" id="searchInput" type="search" placeholder="요리 이름, 재료, 태그 검색..." />
+      <button class="search-clear" id="searchClearBtn" type="button">✕</button>
+    </div>
+    <div class="chips" id="catChips"></div>
+    <div class="recipe-grid" id="recipeGrid"></div>
+  </section>
+
+  <!-- TAB 2: SHOPPING LIST -->
+  <section id="tabShop" style="display:none">
+    <div class="panel">
+      <div class="section-title" style="margin-top:0">
+        <span>🛒 장보기 목록</span>
+        <button class="btn-ghost" id="clearDoneShopBtn" type="button">완료 항목 비우기</button>
+      </div>
+      <div class="shop-add-row">
+        <input id="shopNewInput" type="text" placeholder="살 재료 직접 입력 (예: 대파 1단)" />
+        <button class="btn-primary" id="shopNewBtn" type="button">추가</button>
+      </div>
+      <div id="shopList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: MEAL PLAN -->
+  <section id="tabMeal" style="display:none">
+    <div class="panel">
+      <div class="section-title" style="margin-top:0">
+        <span>📅 이번 주 식단표</span>
+        <button class="btn-secondary" id="mealToShopBtn" type="button">🛒 재료 한 번에 담기</button>
+      </div>
+      <p style="margin:0 0 10px; font-size:13px; color:var(--muted)">칸을 눌러 저장된 레시피를 골라 넣어 보세요.</p>
+      <div id="mealPlanList"></div>
+    </div>
+  </section>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="recipes" type="button"><span class="ico">📖</span>내 레시피</button>
+  <button class="nav-btn" data-tab="shop" type="button"><span class="ico">🛒</span>장보기</button>
+  <button class="nav-btn" data-tab="meal" type="button"><span class="ico">📅</span>식단표</button>
+</nav>
+
+<!-- RECIPE DETAIL MODAL -->
+<div class="modal-backdrop" id="detailModal">
+  <div class="modal-sheet" id="detailSheet"></div>
+</div>
+
+<!-- ADD / EDIT / IMPORT MODAL -->
+<div class="modal-backdrop" id="addModal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h2 id="addModalTitle">레시피 추가</h2>
+      <button class="btn-ghost" id="closeAddBtn" type="button">닫기</button>
+    </div>
+    <div class="seg-tabs" id="addModeTabs">
+      <button class="seg-tab active" data-mode="url" type="button">🔗 링크 가져오기</button>
+      <button class="seg-tab" data-mode="paste" type="button">📋 텍스트 붙여넣기</button>
+      <button class="seg-tab" data-mode="manual" type="button">✍️ 직접 입력</button>
+    </div>
+
+    <div id="modeUrlBox">
+      <div class="field">
+        <label>유튜브, 블로그, 레시피 사이트 주소</label>
+        <input id="importUrlInput" type="url" placeholder="https://..." />
+      </div>
+      <button class="btn-primary" id="runUrlImportBtn" type="button" style="width:100%; justify-content:center">링크에서 레시피 불러오기</button>
+      <div id="importUrlMsg" style="font-size:13px; color:var(--muted); margin-top:8px"></div>
+    </div>
+
+    <div id="modePasteBox" style="display:none">
+      <div class="field">
+        <label>인스타/유튜브 설명이나 카톡 레시피를 그대로 붙여넣으세요</label>
+        <textarea id="pasteRawInput" placeholder="예:&#10;김치찌개&#10;[재료]&#10;김치 300g&#10;돼지고기 200g&#10;[만드는 법]&#10;1. 고기와 김치를 볶는다.&#10;2. 물을 붓고 15분 끓인다."></textarea>
+      </div>
+      <button class="btn-primary" id="runPasteParseBtn" type="button" style="width:100%; justify-content:center">자동으로 재료·순서 나누기</button>
+    </div>
+
+    <div id="modeManualBox" style="display:none">
+      <input type="hidden" id="editRecipeId" />
+      <div class="field">
+        <label>요리 이름 *</label>
+        <input id="fTitle" type="text" placeholder="예: 에어프라이어 수육" />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px">
+        <div class="field">
+          <label>분류</label>
+          <select id="fCategory">
+            <option value="에어프라이어">에어프라이어</option>
+            <option value="고기/찜">고기/찜</option>
+            <option value="국/찌개">국/찌개</option>
+            <option value="반찬">반찬</option>
+            <option value="면/밥">면/밥</option>
+            <option value="간식">간식</option>
+            <option value="기타">기타</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>조리시간(분)</label>
+          <input id="fCookMin" type="number" min="1" value="20" />
+        </div>
+        <div class="field">
+          <label>기준 인분</label>
+          <input id="fServings" type="number" min="1" value="2" />
+        </div>
+      </div>
+      <div class="field">
+        <label>사진 첨부 (선택)</label>
+        <input id="fImageFile" type="file" accept="image/*" />
+        <div id="fImagePreview" style="margin-top:6px"></div>
+      </div>
+      <div class="field">
+        <label>출처 링크 (선택)</label>
+        <input id="fSourceUrl" type="url" placeholder="https://..." />
+      </div>
+      <div class="field">
+        <label>재료 (한 줄에 하나씩)</label>
+        <textarea id="fIngredients" placeholder="삼겹살 600g&#10;소금 1작은술&#10;후추 약간"></textarea>
+      </div>
+      <div class="field">
+        <label>조리 순서 (한 줄에 한 단계씩)</label>
+        <textarea id="fSteps" style="min-height:120px" placeholder="소금과 후추를 골고루 발라주세요.&#10;170도에서 20분 구워주세요."></textarea>
+      </div>
+      <button class="btn-primary" id="saveRecipeBtn" type="button" style="width:100%; justify-content:center">레시피 저장하기</button>
+    </div>
+  </div>
+</div>
+
+<!-- MEAL PICKER MODAL -->
+<div class="modal-backdrop" id="mealPickModal">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h2 id="mealPickTitle">식단 고르기</h2>
+      <button class="btn-ghost" id="closeMealPickBtn" type="button">닫기</button>
+    </div>
+    <div id="mealPickOptions"></div>
+  </div>
+</div>
+
+<!-- COOK MODE OVERLAY -->
+<div class="cook-overlay" id="cookOverlay">
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px">
+    <strong id="cookTitle" style="font-size:15px">요리 모드</strong>
+    <button class="btn-secondary" id="exitCookBtn" type="button">나가기</button>
+  </div>
+  <div class="cook-body">
+    <div class="cook-step-badge" id="cookStepBadge">STEP 1 / 4</div>
+    <div class="cook-step-text" id="cookStepText"></div>
+    <div class="timer-box" id="cookTimerBox" style="display:none">
+      <div>
+        <div style="font-size:12px; color:var(--muted); font-weight:600">단계 타이머</div>
+        <div class="timer-digits" id="cookTimerDigits">00:00</div>
+      </div>
+      <div style="display:flex; gap:8px">
+        <button class="btn-primary" id="cookTimerToggleBtn" type="button">시작</button>
+        <button class="btn-secondary" id="cookTimerResetBtn" type="button">초기화</button>
+      </div>
+    </div>
+  </div>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:640px; margin:0 auto; width:100%">
+    <button class="btn-secondary" id="cookPrevBtn" type="button" style="justify-content:center; padding:14px">← 이전</button>
+    <button class="btn-primary" id="cookNextBtn" type="button" style="justify-content:center; padding:14px">다음 →</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STARTER_RECIPES = [
+  {
+    id: "starter-suyuk",
+    title: "수육 (에어프라이어 · 찜기)",
+    category: "고기/찜",
+    cookMinutes: 55,
+    servings: 2,
+    image: "suyuk.png",
+    favorite: true,
+    sourceUrl: "",
+    sourceType: "내 레시피",
+    ingredients: [
+      "수육용 돼지고기 600g",
+      "소금 1작은술",
+      "후추 약간"
+    ],
+    steps: [
+      "[에어프라이어] 소금과 후추를 고기 겉면에 골고루 발라주세요.",
+      "[에어프라이어] 170도에서 20분 구워주세요.",
+      "[에어프라이어] 고기를 뒤집어서 170도에서 20분 더 구워주세요.",
+      "[에어프라이어] 마지막으로 210도에서 15분 바삭하게 구워 완성!",
+      "[찜기용] 소금+후추를 골고루 바른 뒤 1시간 냉장 보관해 주세요.",
+      "[찜기용] 찜기 물이 끓으면 고기를 넣고 40분 쪄주세요.",
+      "[찜기용] 뒤집어서 30분 더 쪄주면 촉촉한 수육 완성!"
+    ]
+  },
+  {
+    id: "starter-goguma",
+    title: "에어프라이어 군고구마",
+    category: "간식",
+    cookMinutes: 70,
+    servings: 2,
+    image: "goguma.png",
+    favorite: true,
+    sourceUrl: "",
+    sourceType: "내 레시피",
+    ingredients: [
+      "고구마 4개 (중간 크기)"
+    ],
+    steps: [
+      "고구마를 깨끗이 씻어 물기를 닦아 에어프라이어에 넣어주세요.",
+      "140도에서 30분 구워주세요.",
+      "뒤집어서 140도에서 30분 더 구워 속까지 익혀주세요.",
+      "마지막으로 200도에서 10분 구워 노릇하게 완성!"
+    ]
+  }
+];
+
+const CATEGORIES = ["전체", "즐겨찾기", "에어프라이어", "고기/찜", "국/찌개", "반찬", "면/밥", "간식", "기타"];
+const DAYS = [
+  { key: "mon", label: "월요일" },
+  { key: "tue", label: "화요일" },
+  { key: "wed", label: "수요일" },
+  { key: "thu", label: "목요일" },
+  { key: "fri", label: "금요일" },
+  { key: "sat", label: "토요일" },
+  { key: "sun", label: "일요일" }
+];
+
+let activeCat = "전체";
+let searchQuery = "";
+let pendingImageData = "";
+let detailState = { id: null, scaleServings: 2, checkedIngs: new Set(), confirmDelete: false };
+let cookState = { recipe: null, idx: 0, secLeft: 0, secInitial: 0, interval: null };
+let activeMealSlotKey = null;
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function loadAllRecipes() {
+  const map = new Map();
+  for (const r of STARTER_RECIPES) {
+    if (localStorage.getItem("deleted:" + r.id) !== "1") {
+      map.set(r.id, r);
+    }
+  }
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith("recipe:")) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(k));
+        if (parsed && parsed.id) map.set(parsed.id, parsed);
+      } catch {}
+    }
+  }
+  return Array.from(map.values()).reverse();
+}
+
+function saveRecipeItem(recipe) {
+  localStorage.setItem("recipe:" + recipe.id, JSON.stringify(recipe));
+  localStorage.removeItem("deleted:" + recipe.id);
+}
+
+function deleteRecipeItem(id) {
+  localStorage.removeItem("recipe:" + id);
+  if (STARTER_RECIPES.some(r => r.id === id)) {
+    localStorage.setItem("deleted:" + id, "1");
+  }
+}
+
+function loadShopItems() {
+  const list = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith("shop:")) {
+      try {
+        const item = JSON.parse(localStorage.getItem(k));
+        if (item && item.id) list.push(item);
+      } catch {}
+    }
+  }
+  return list.sort((a, b) => (a.done === b.done ? (b.ts || 0) - (a.ts || 0) : a.done ? 1 : -1));
+}
+
+function saveShopItem(item) {
+  localStorage.setItem("shop:" + item.id, JSON.stringify(item));
+}
+
+function scaleIngredient(text, baseServings, targetServings) {
+  if (!baseServings || baseServings === targetServings) return text;
+  const ratio = targetServings / baseServings;
+  return text.replace(/(\d+(?:\.\d+)?)/g, (m) => {
+    const val = parseFloat(m) * ratio;
+    const rounded = Math.round(val * 10) / 10;
+    return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+  });
+}
+
+function extractMinutes(stepText) {
+  const m = stepText.match(/(\d+)\s*분/);
+  if (m) return parseInt(m[1], 10);
+  const h = stepText.match(/(\d+)\s*시간/);
+  if (h) return parseInt(h[1], 10) * 60;
+  return 0;
+}
+
+function escapeHtml(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderCategories() {
+  const box = document.getElementById("catChips");
+  box.innerHTML = CATEGORIES.map(cat =>
+    `<button class="chip ${cat === activeCat ? "active" : ""}" data-cat="${escapeHtml(cat)}" type="button">${escapeHtml(cat)}</button>`
+  ).join("");
+  box.querySelectorAll(".chip").forEach(btn => {
+    btn.onclick = () => { activeCat = btn.dataset.cat; renderCategories(); renderRecipes(); };
+  });
+}
+
+function renderRecipes() {
+  const all = loadAllRecipes();
+  document.getElementById("recipeCountSub").textContent = `저장된 레시피 ${all.length}개 · 무제한 무료`;
+  const q = searchQuery.trim().toLowerCase();
+  const filtered = all.filter(r => {
+    if (activeCat === "즐겨찾기" && !r.favorite) return false;
+    if (activeCat !== "전체" && activeCat !== "즐겨찾기" && r.category !== activeCat) return false;
+    if (!q) return true;
+    const hay = [r.title, r.category, ...(r.ingredients || [])].join(" ").toLowerCase();
+    return hay.includes(q);
+  });
+
+  const grid = document.getElementById("recipeGrid");
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty-box" style="grid-column:1/-1">
+      <div style="font-size:28px; margin-bottom:6px">🍳</div>
+      <div>조건에 맞는 레시피가 없어요.</div>
+      <div style="font-size:13px; margin-top:4px">오른쪽 위 <b>+ 추가</b>를 눌러 새 레시피를 담아 보세요!</div>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(r => {
+    const thumb = r.image
+      ? `<img src="${escapeHtml(r.image)}" alt="${escapeHtml(r.title)}" loading="lazy" />`
+      : `<svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--muted)"><path d="M3 11h18M5 11a7 7 0 0 0 14 0M9 6c0-1 .8-2 .8-3M15 6c0-1 .8-2 .8-3"/></svg>`;
+    return `<article class="recipe-card" data-id="${escapeHtml(r.id)}">
+      <div class="card-thumb">
+        ${thumb}
+        <button class="fav-btn ${r.favorite ? "on" : ""}" data-fav="${escapeHtml(r.id)}" type="button" aria-label="즐겨찾기">${r.favorite ? "★" : "☆"}</button>
+      </div>
+      <div class="card-body">
+        <span class="card-cat">${escapeHtml(r.category || "기타")}</span>
+        <h3 class="card-title">${escapeHtml(r.title)}</h3>
+        <div class="card-meta">
+          <span>⏱ ${r.cookMinutes || 20}분</span>
+          <span>·</span>
+          <span>재료 ${(r.ingredients || []).length}개</span>
+        </div>
+      </div>
+    </article>`;
+  }).join("");
+
+  grid.querySelectorAll(".recipe-card").forEach(card => {
+    card.onclick = (e) => {
+      const favId = e.target.closest("[data-fav]")?.dataset.fav;
+      if (favId) {
+        e.stopPropagation();
+        const found = loadAllRecipes().find(x => x.id === favId);
+        if (found) {
+          found.favorite = !found.favorite;
+          saveRecipeItem(found);
+          renderRecipes();
+        }
+        return;
+      }
+      openDetail(card.dataset.id);
+    };
+  });
+}
+
+function openDetail(id) {
+  const r = loadAllRecipes().find(x => x.id === id);
+  if (!r) return;
+  detailState = { id: r.id, scaleServings: r.servings || 2, checkedIngs: new Set(), confirmDelete: false };
+  renderDetailSheet(r);
+  document.getElementById("detailModal").classList.add("open");
+}
+
+function renderDetailSheet(r) {
+  const sheet = document.getElementById("detailSheet");
+  const baseServ = r.servings || 2;
+  const ingsHtml = (r.ingredients || []).map((ing, idx) => {
+    const scaled = scaleIngredient(ing, baseServ, detailState.scaleServings);
+    const chk = detailState.checkedIngs.has(idx);
+    return `<div class="ing-row ${chk ? "checked" : ""}" data-ing-idx="${idx}">
+      <input type="checkbox" ${chk ? "checked" : ""} style="pointer-events:none; accent-color:var(--accent)" />
+      <span class="txt">${escapeHtml(scaled)}</span>
+    </div>`;
+  }).join("") || `<div style="font-size:13px; color:var(--muted)">등록된 재료가 없어요.</div>`;
+
+  const stepsHtml = (r.steps || []).map((st, idx) => {
+    const mins = extractMinutes(st);
+    return `<div class="step-card">
+      <div class="step-num">STEP ${idx + 1}</div>
+      <div style="font-size:15px">${escapeHtml(st)}</div>
+      ${mins > 0 ? `<button class="step-timer-btn" data-cook-step="${idx}" type="button">⏱ ${mins}분 요리 모드로 켜기</button>` : ""}
+    </div>`;
+  }).join("") || `<div style="font-size:13px; color:var(--muted)">등록된 조리 순서가 없어요.</div>`;
+
+  const delHtml = detailState.confirmDelete
+    ? `<span style="display:inline-flex; gap:6px; align-items:center">
+         <button class="btn-secondary" id="cancelDelBtn" type="button">취소</button>
+         <button class="btn-primary" id="confirmDelBtn" type="button" style="background:var(--danger)">정말 삭제</button>
+       </span>`
+    : `<button class="btn-ghost" id="askDelBtn" type="button" style="color:var(--danger)">삭제</button>`;
+
+  sheet.innerHTML = `
+    <div class="modal-head">
+      <h2 style="font-size:17px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${escapeHtml(r.title)}</h2>
+      <div style="display:flex; gap:4px; flex-shrink:0">
+        <button class="btn-ghost" id="editDetailBtn" type="button">수정</button>
+        ${delHtml}
+        <button class="btn-ghost" id="closeDetailBtn" type="button">닫기</button>
+      </div>
+    </div>
+    ${r.image ? `<img class="detail-hero" src="${escapeHtml(r.image)}" alt="${escapeHtml(r.title)}" />` : ""}
+    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px">
+      <span class="card-cat">${escapeHtml(r.category || "기타")}</span>
+      <span style="font-size:13px; color:var(--muted)">⏱ 약 ${r.cookMinutes || 20}분</span>
+      ${r.sourceUrl ? `<a class="btn-secondary" href="${escapeHtml(r.sourceUrl)}" target="_blank" rel="noopener">원본 링크 ↗</a>` : ""}
+    </div>
+    <button class="btn-primary" id="startCookBtn" type="button" style="width:100%; justify-content:center; padding:13px; font-size:15px">👨‍🍳 요리 모드 시작 (큰 글씨 + 타이머)</button>
+
+    <div class="scale-bar">
+      <span style="font-size:14px; font-weight:700">분량 조절</span>
+      <div class="scale-ctrl">
+        <button class="scale-btn" id="scaleMinusBtn" type="button">-</button>
+        <strong style="min-width:52px; text-align:center">${detailState.scaleServings}인분</strong>
+        <button class="scale-btn" id="scalePlusBtn" type="button">+</button>
+      </div>
+    </div>
+
+    <div class="section-title">
+      <span>🧂 재료</span>
+      <button class="btn-secondary" id="addToShopBtn" type="button">🛒 장보기에 담기</button>
+    </div>
+    <div>${ingsHtml}</div>
+
+    <div class="section-title"><span>🍳 조리 순서</span></div>
+    <div>${stepsHtml}</div>
+  `;
+
+  sheet.querySelector("#closeDetailBtn").onclick = () => document.getElementById("detailModal").classList.remove("open");
+  sheet.querySelector("#editDetailBtn").onclick = () => {
+    document.getElementById("detailModal").classList.remove("open");
+    openEditModal(r);
+  };
+  if (detailState.confirmDelete) {
+    sheet.querySelector("#cancelDelBtn").onclick = () => { detailState.confirmDelete = false; renderDetailSheet(r); };
+    sheet.querySelector("#confirmDelBtn").onclick = () => {
+      deleteRecipeItem(r.id);
+      document.getElementById("detailModal").classList.remove("open");
+      renderRecipes();
+      showToast("레시피를 삭제했어요");
+    };
+  } else {
+    sheet.querySelector("#askDelBtn").onclick = () => { detailState.confirmDelete = true; renderDetailSheet(r); };
+  }
+
+  sheet.querySelector("#scaleMinusBtn").onclick = () => {
+    if (detailState.scaleServings > 1) { detailState.scaleServings--; renderDetailSheet(r); }
+  };
+  sheet.querySelector("#scalePlusBtn").onclick = () => {
+    if (detailState.scaleServings < 20) { detailState.scaleServings++; renderDetailSheet(r); }
+  };
+
+  sheet.querySelectorAll(".ing-row").forEach(row => {
+    row.onclick = () => {
+      const i = Number(row.dataset.ingIdx);
+      if (detailState.checkedIngs.has(i)) detailState.checkedIngs.delete(i);
+      else detailState.checkedIngs.add(i);
+      renderDetailSheet(r);
+    };
+  });
+
+  sheet.querySelector("#addToShopBtn").onclick = () => {
+    const ings = r.ingredients || [];
+    let added = 0;
+    ings.forEach((ing, idx) => {
+      if (!detailState.checkedIngs.has(idx)) {
+        const scaled = scaleIngredient(ing, baseServ, detailState.scaleServings);
+        saveShopItem({
+          id: "s-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          text: scaled,
+          recipeTitle: r.title,
+          done: false,
+          ts: Date.now() + added
+        });
+        added++;
+      }
+    });
+    renderShopList();
+    showToast(added ? `장보기 목록에 ${added}개 담았어요!` : "체크 안 된 재료가 없어요");
+  };
+
+  sheet.querySelector("#startCookBtn").onclick = () => startCookMode(r, 0);
+  sheet.querySelectorAll("[data-cook-step]").forEach(btn => {
+    btn.onclick = () => startCookMode(r, Number(btn.dataset.cookStep));
+  });
+}
+
+/* COOK MODE */
+function startCookMode(r, startIdx) {
+  if (!r.steps || !r.steps.length) { showToast("조리 순서가 아직 없어요"); return; }
+  cookState.recipe = r;
+  cookState.idx = startIdx;
+  document.getElementById("cookTitle").textContent = r.title;
+  document.getElementById("cookOverlay").classList.add("open");
+  renderCookStep();
+}
+
+function stopCookTimer() {
+  clearInterval(cookState.interval);
+  cookState.interval = null;
+  document.getElementById("cookTimerToggleBtn").textContent = "시작";
+}
+
+function formatSec(s) {
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return String(m).padStart(2, "0") + ":" + String(rem).padStart(2, "0");
+}
+
+function playBeep() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try {
+    const ctx = new AC();
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.frequency.value = 880;
+    g.gain.value = 0.12;
+    osc.connect(g); g.connect(ctx.destination);
+    osc.start();
+    setTimeout(() => { osc.stop(); ctx.close(); }, 350);
+  } catch {}
+}
+
+function renderCookStep() {
+  stopCookTimer();
+  const r = cookState.recipe;
+  const total = r.steps.length;
+  const text = r.steps[cookState.idx];
+  document.getElementById("cookStepBadge").textContent = `STEP ${cookState.idx + 1} / ${total}`;
+  document.getElementById("cookStepText").textContent = text;
+  document.getElementById("cookPrevBtn").disabled = cookState.idx === 0;
+  document.getElementById("cookNextBtn").textContent = cookState.idx === total - 1 ? "완료!" : "다음 →";
+
+  const mins = extractMinutes(text);
+  const tBox = document.getElementById("cookTimerBox");
+  if (mins > 0) {
+    tBox.style.display = "flex";
+    cookState.secInitial = mins * 60;
+    cookState.secLeft = mins * 60;
+    document.getElementById("cookTimerDigits").textContent = formatSec(cookState.secLeft);
+  } else {
+    tBox.style.display = "none";
+  }
+}
+
+document.getElementById("exitCookBtn").onclick = () => {
+  stopCookTimer();
+  document.getElementById("cookOverlay").classList.remove("open");
+};
+document.getElementById("cookPrevBtn").onclick = () => {
+  if (cookState.idx > 0) { cookState.idx--; renderCookStep(); }
+};
+document.getElementById("cookNextBtn").onclick = () => {
+  if (cookState.idx < cookState.recipe.steps.length - 1) {
+    cookState.idx++; renderCookStep();
+  } else {
+    stopCookTimer();
+    document.getElementById("cookOverlay").classList.remove("open");
+    showToast("요리 완성! 맛있게 드세요 😋");
+  }
+};
+document.getElementById("cookTimerToggleBtn").onclick = () => {
+  if (cookState.interval) { stopCookTimer(); return; }
+  document.getElementById("cookTimerToggleBtn").textContent = "일시정지";
+  cookState.interval = setInterval(() => {
+    if (cookState.secLeft > 0) {
+      cookState.secLeft--;
+      document.getElementById("cookTimerDigits").textContent = formatSec(cookState.secLeft);
+      if (cookState.secLeft === 0) {
+        stopCookTimer();
+        playBeep();
+        showToast("⏰ 타이머가 끝났어요!");
+      }
+    }
+  }, 1000);
+};
+document.getElementById("cookTimerResetBtn").onclick = () => {
+  stopCookTimer();
+  cookState.secLeft = cookState.secInitial;
+  document.getElementById("cookTimerDigits").textContent = formatSec(cookState.secLeft);
+};
+
+/* ADD / IMPORT / EDIT */
+function setAddMode(mode) {
+  document.querySelectorAll("#addModeTabs .seg-tab").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+  document.getElementById("modeUrlBox").style.display = mode === "url" ? "block" : "none";
+  document.getElementById("modePasteBox").style.display = mode === "paste" ? "block" : "none";
+  document.getElementById("modeManualBox").style.display = mode === "manual" ? "block" : "none";
+}
+document.querySelectorAll("#addModeTabs .seg-tab").forEach(b => {
+  b.onclick = () => setAddMode(b.dataset.mode);
+});
+
+function resetAddForm() {
+  document.getElementById("addModalTitle").textContent = "레시피 추가";
+  document.getElementById("editRecipeId").value = "";
+  document.getElementById("fTitle").value = "";
+  document.getElementById("fCategory").value = "에어프라이어";
+  document.getElementById("fCookMin").value = "20";
+  document.getElementById("fServings").value = "2";
+  document.getElementById("fSourceUrl").value = "";
+  document.getElementById("fIngredients").value = "";
+  document.getElementById("fSteps").value = "";
+  document.getElementById("fImageFile").value = "";
+  document.getElementById("fImagePreview").innerHTML = "";
+  document.getElementById("importUrlInput").value = "";
+  document.getElementById("importUrlMsg").textContent = "";
+  document.getElementById("pasteRawInput").value = "";
+  pendingImageData = "";
+}
+
+function openEditModal(r) {
+  resetAddForm();
+  document.getElementById("addModalTitle").textContent = "레시피 수정";
+  document.getElementById("editRecipeId").value = r.id;
+  document.getElementById("fTitle").value = r.title || "";
+  document.getElementById("fCategory").value = r.category || "기타";
+  document.getElementById("fCookMin").value = r.cookMinutes || 20;
+  document.getElementById("fServings").value = r.servings || 2;
+  document.getElementById("fSourceUrl").value = r.sourceUrl || "";
+  document.getElementById("fIngredients").value = (r.ingredients || []).join("\n");
+  document.getElementById("fSteps").value = (r.steps || []).join("\n");
+  pendingImageData = r.image || "";
+  if (pendingImageData) {
+    document.getElementById("fImagePreview").innerHTML = `<img src="${escapeHtml(pendingImageData)}" style="max-height:110px; border-radius:10px" />`;
+  }
+  setAddMode("manual");
+  document.getElementById("addModal").classList.add("open");
+}
+
+document.getElementById("openAddBtn").onclick = () => {
+  resetAddForm();
+  setAddMode("url");
+  document.getElementById("addModal").classList.add("open");
+};
+document.getElementById("closeAddBtn").onclick = () => document.getElementById("addModal").classList.remove("open");
+
+document.getElementById("fImageFile").onchange = (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 680;
+      const scale = img.width > maxW ? maxW / img.width : 1;
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(img.width * scale);
+      cv.height = Math.round(img.height * scale);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      pendingImageData = cv.toDataURL("image/jpeg", 0.78);
+      document.getElementById("fImagePreview").innerHTML = `<img src="${pendingImageData}" style="max-height:110px; border-radius:10px" />`;
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+};
+
+document.getElementById("runUrlImportBtn").onclick = async () => {
+  const url = document.getElementById("importUrlInput").value.trim();
+  const msg = document.getElementById("importUrlMsg");
+  if (!url) { msg.textContent = "주소를 먼저 붙여넣어 주세요."; return; }
+  document.getElementById("fSourceUrl").value = url;
+  if (/youtube\.com|youtu\.be/i.test(url)) {
+    msg.textContent = "유튜브 제목을 불러오는 중이에요...";
+    try {
+      const res = await fetch("https://noembed.com/embed?url=" + encodeURIComponent(url));
+      const data = await res.json();
+      if (data && data.title) {
+        document.getElementById("fTitle").value = data.title;
+        setAddMode("manual");
+        showToast("유튜브 제목과 링크를 채웠어요! 재료·순서를 입력해 주세요");
+        return;
+      }
+    } catch {}
+  }
+  msg.textContent = "웹 버전에서는 보안상 본문 자동 추출이 제한돼요. 원본 링크를 채워 드렸으니 설명란을 복사해 '텍스트 붙여넣기'에 넣어 주세요!";
+  setAddMode("paste");
+};
+
+document.getElementById("runPasteParseBtn").onclick = () => {
+  const raw = document.getElementById("pasteRawInput").value.trim();
+  if (!raw) { showToast("텍스트를 먼저 붙여넣어 주세요"); return; }
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let title = "";
+  const ings = [], steps = [];
+  let mode = "";
+  for (const line of lines) {
+    if (!title && !/^(\[|재료|만드는|조리|\d+[\.\)])/.test(line)) { title = line; continue; }
+    if (/^(\[|<|■|▶|📌)?\s*(재료|준비물|양념)/.test(line)) { mode = "ing"; continue; }
+    if (/^(\[|<|■|▶|📌)?\s*(만드는\s*법|조리|레시피|순서)/.test(line)) { mode = "step"; continue; }
+    if (/^\d+[\.\)]\s*/.test(line)) {
+      steps.push(line.replace(/^\d+[\.\)]\s*/, "").trim());
+      mode = "step";
+    } else if (mode === "ing") {
+      ings.push(line.replace(/^[-•·*]\s*/, "").trim());
+    } else if (mode === "step") {
+      steps.push(line.replace(/^[-•·*]\s*/, "").trim());
+    } else if (/(g|ml|큰술|작은술|스푼|컵|개|모|쪽|약간)/.test(line) && line.length <= 40) {
+      ings.push(line.replace(/^[-•·*]\s*/, "").trim());
+    } else {
+      steps.push(line);
+    }
+  }
+  document.getElementById("fTitle").value = title || "새 레시피";
+  document.getElementById("fIngredients").value = ings.join("\n");
+  document.getElementById("fSteps").value = steps.join("\n");
+  setAddMode("manual");
+  showToast("재료와 순서를 나눴어요! 확인 후 저장해 주세요");
+};
+
+document.getElementById("saveRecipeBtn").onclick = () => {
+  const title = document.getElementById("fTitle").value.trim();
+  if (!title) { showToast("요리 이름을 입력해 주세요"); return; }
+  const existingId = document.getElementById("editRecipeId").value;
+  const prev = existingId ? loadAllRecipes().find(x => x.id === existingId) : null;
+  const recipe = {
+    id: existingId || ("r-" + Date.now()),
+    title,
+    category: document.getElementById("fCategory").value,
+    cookMinutes: Number(document.getElementById("fCookMin").value) || 20,
+    servings: Number(document.getElementById("fServings").value) || 2,
+    image: pendingImageData,
+    favorite: prev ? !!prev.favorite : false,
+    sourceUrl: document.getElementById("fSourceUrl").value.trim(),
+    ingredients: document.getElementById("fIngredients").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+    steps: document.getElementById("fSteps").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+  };
+  saveRecipeItem(recipe);
+  document.getElementById("addModal").classList.remove("open");
+  renderRecipes();
+  showToast("레시피를 저장했어요!");
+};
+
+/* SHOPPING LIST */
+function renderShopList() {
+  const items = loadShopItems();
+  const box = document.getElementById("shopList");
+  if (!items.length) {
+    box.innerHTML = `<div style="text-align:center; padding:26px 10px; color:var(--muted); font-size:14px">아직 장보기 항목이 없어요.</div>`;
+    return;
+  }
+  box.innerHTML = items.map(it => `
+    <div class="shop-item ${it.done ? "done" : ""}" data-sid="${escapeHtml(it.id)}">
+      <button class="shop-check" type="button">${it.done ? "✓" : ""}</button>
+      <div class="shop-text">
+        ${escapeHtml(it.text)}
+        ${it.recipeTitle ? `<span class="shop-src">${escapeHtml(it.recipeTitle)}</span>` : ""}
+      </div>
+      <button class="btn-ghost" data-del-shop="${escapeHtml(it.id)}" type="button">✕</button>
+    </div>
+  `).join("");
+  box.querySelectorAll(".shop-item").forEach(row => {
+    row.onclick = (e) => {
+      const delId = e.target.closest("[data-del-shop]")?.dataset.delShop;
+      if (delId) {
+        localStorage.removeItem("shop:" + delId);
+        renderShopList();
+        return;
+      }
+      const item = items.find(x => x.id === row.dataset.sid);
+      if (item) {
+        item.done = !item.done;
+        saveShopItem(item);
+        renderShopList();
+      }
+    };
+  });
+}
+
+document.getElementById("shopNewBtn").onclick = () => {
+  const inp = document.getElementById("shopNewInput");
+  const text = inp.value.trim();
+  if (!text) return;
+  saveShopItem({ id: "s-" + Date.now(), text, recipeTitle: "", done: false, ts: Date.now() });
+  inp.value = "";
+  renderShopList();
+};
+document.getElementById("clearDoneShopBtn").onclick = () => {
+  for (const it of loadShopItems()) {
+    if (it.done) localStorage.removeItem("shop:" + it.id);
+  }
+  renderShopList();
+};
+
+/* MEAL PLAN */
+function renderMealPlan() {
+  const recipes = loadAllRecipes();
+  const box = document.getElementById("mealPlanList");
+  box.innerHTML = DAYS.map(d => {
+    const lunchId = localStorage.getItem("meal:" + d.key + "-lunch") || "";
+    const dinnerId = localStorage.getItem("meal:" + d.key + "-dinner") || "";
+    const lunchName = recipes.find(r => r.id === lunchId)?.title || "메뉴 선택";
+    const dinnerName = recipes.find(r => r.id === dinnerId)?.title || "메뉴 선택";
+    return `<div class="meal-day">
+      <div class="meal-day-head">${d.label}</div>
+      <div class="meal-slots">
+        <div class="meal-slot" data-slot="${d.key}-lunch">
+          <div class="meal-slot-label">점심</div>
+          <div class="meal-slot-val" style="color:${lunchId ? "var(--text)" : "var(--muted)"}">${escapeHtml(lunchName)}</div>
+        </div>
+        <div class="meal-slot" data-slot="${d.key}-dinner">
+          <div class="meal-slot-label">저녁</div>
+          <div class="meal-slot-val" style="color:${dinnerId ? "var(--text)" : "var(--muted)"}">${escapeHtml(dinnerName)}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+
+  box.querySelectorAll(".meal-slot").forEach(slot => {
+    slot.onclick = () => openMealPicker(slot.dataset.slot);
+  });
+}
+
+function openMealPicker(slotKey) {
+  activeMealSlotKey = slotKey;
+  const recipes = loadAllRecipes();
+  const box = document.getElementById("mealPickOptions");
+  box.innerHTML = `
+    <button class="btn-secondary" data-pick="" type="button" style="width:100%; justify-content:center; margin-bottom:10px">비우기</button>
+    ${recipes.map(r => `<button class="btn-secondary" data-pick="${escapeHtml(r.id)}" type="button" style="width:100%; justify-content:flex-start; margin-bottom:8px; padding:12px 14px">${escapeHtml(r.title)}</button>`).join("")}
+  `;
+  box.querySelectorAll("[data-pick]").forEach(btn => {
+    btn.onclick = () => {
+      const val = btn.dataset.pick;
+      if (val) localStorage.setItem("meal:" + activeMealSlotKey, val);
+      else localStorage.removeItem("meal:" + activeMealSlotKey);
+      document.getElementById("mealPickModal").classList.remove("open");
+      renderMealPlan();
+    };
+  });
+  document.getElementById("mealPickModal").classList.add("open");
+}
+document.getElementById("closeMealPickBtn").onclick = () => document.getElementById("mealPickModal").classList.remove("open");
+
+document.getElementById("mealToShopBtn").onclick = () => {
+  const recipes = loadAllRecipes();
+  let count = 0;
+  for (const d of DAYS) {
+    for (const t of ["lunch", "dinner"]) {
+      const rid = localStorage.getItem("meal:" + d.key + "-" + t);
+      const r = recipes.find(x => x.id === rid);
+      if (r && r.ingredients) {
+        r.ingredients.forEach(ing => {
+          saveShopItem({
+            id: "s-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+            text: ing,
+            recipeTitle: r.title,
+            done: false,
+            ts: Date.now() + count
+          });
+          count++;
+        });
+      }
+    }
+  }
+  renderShopList();
+  showToast(count ? `식단 재료 ${count}개를 장보기에 담았어요!` : "먼저 식단표에 요리를 넣어 주세요");
+};
+
+/* SEARCH & TABS */
+document.getElementById("searchInput").oninput = (e) => {
+  searchQuery = e.target.value;
+  document.getElementById("searchClearBtn").style.display = searchQuery ? "grid" : "none";
+  renderRecipes();
+};
+document.getElementById("searchClearBtn").onclick = () => {
+  searchQuery = "";
+  document.getElementById("searchInput").value = "";
+  document.getElementById("searchClearBtn").style.display = "none";
+  renderRecipes();
+};
+
+document.querySelectorAll(".nav-btn").forEach(btn => {
+  btn.onclick = () => {
+    const tab = btn.dataset.tab;
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
+    document.getElementById("tabRecipes").style.display = tab === "recipes" ? "block" : "none";
+    document.getElementById("tabShop").style.display = tab === "shop" ? "block" : "none";
+    document.getElementById("tabMeal").style.display = tab === "meal" ? "block" : "none";
+    if (tab === "shop") renderShopList();
+    if (tab === "meal") renderMealPlan();
+  };
+});
+
+renderCategories();
+renderRecipes();
+if ("serviceWorker" in navigator) { navigator.serviceWorker.register("sw.js").catch(() => {}); }
+</script>
+</body>
+</html>
