@@ -1090,10 +1090,11 @@ function parseTextIntoFields(titleHint, raw, sourceUrl) {
       ings.push(line.replace(/^[-•·*]\s*/, "").trim());
     }
   }
+  const fallbackLines = lines.filter(l => !/^https?:\/\//i.test(l) && l !== title).slice(0, 35);
   document.getElementById("fTitle").value = title || "새 레시피";
   document.getElementById("fSourceUrl").value = sourceUrl || "";
   document.getElementById("fIngredients").value = ings.join("\n");
-  document.getElementById("fSteps").value = steps.join("\n");
+  document.getElementById("fSteps").value = steps.length ? steps.join("\n") : fallbackLines.join("\n");
 }
 
 document.getElementById("runUrlImportBtn").onclick = async () => {
