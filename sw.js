@@ -1,4 +1,4 @@
-const CACHE = "recipe-book-v4";
+const CACHE = "recipe-book-v5";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./suyuk.png", "./goguma.png"];
 
 self.addEventListener("install", (e) => {

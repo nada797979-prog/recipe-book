@@ -809,6 +809,7 @@ function openDetail(id) {
   if (!r) return;
   detailState = { id: r.id, scaleServings: r.servings || 2, checkedIngs: new Set(), confirmDelete: false };
   renderDetailSheet(r);
+  if (!document.getElementById("detailModal").classList.contains("open")) pushNavLayer("detail");
   document.getElementById("detailModal").classList.add("open");
 }
 
@@ -876,7 +877,7 @@ function renderDetailSheet(r) {
     <div>${stepsHtml}</div>
   `;
 
-  sheet.querySelector("#closeDetailBtn").onclick = () => document.getElementById("detailModal").classList.remove("open");
+  sheet.querySelector("#closeDetailBtn").onclick = () => { document.getElementById("detailModal").classList.remove("open"); popNavLayerIfAny(); };
   sheet.querySelector("#editDetailBtn").onclick = () => {
     document.getElementById("detailModal").classList.remove("open");
     openEditModal(r);
@@ -886,6 +887,7 @@ function renderDetailSheet(r) {
     sheet.querySelector("#confirmDelBtn").onclick = () => {
       deleteRecipeItem(r.id);
       document.getElementById("detailModal").classList.remove("open");
+      popNavLayerIfAny();
       renderRecipes();
       showToast("레시피를 삭제했어요");
     };
@@ -941,6 +943,7 @@ function startCookMode(r, startIdx) {
   cookState.recipe = r;
   cookState.idx = startIdx;
   document.getElementById("cookTitle").textContent = r.title;
+  if (!document.getElementById("cookOverlay").classList.contains("open")) pushNavLayer("cook");
   document.getElementById("cookOverlay").classList.add("open");
   renderCookStep();
 }
@@ -997,6 +1000,7 @@ function renderCookStep() {
 document.getElementById("exitCookBtn").onclick = () => {
   stopCookTimer();
   document.getElementById("cookOverlay").classList.remove("open");
+  popNavLayerIfAny();
 };
 document.getElementById("cookPrevBtn").onclick = () => {
   if (cookState.idx > 0) { cookState.idx--; renderCookStep(); }
@@ -1007,6 +1011,7 @@ document.getElementById("cookNextBtn").onclick = () => {
   } else {
     stopCookTimer();
     document.getElementById("cookOverlay").classList.remove("open");
+    popNavLayerIfAny();
     showToast("요리 완성! 맛있게 드세요 😋");
   }
 };
@@ -1076,15 +1081,17 @@ function openEditModal(r) {
     document.getElementById("fImagePreview").innerHTML = `<img src="${escapeHtml(pendingImageData)}" style="max-height:110px; border-radius:10px" />`;
   }
   setAddMode("manual");
+  if (!document.getElementById("addModal").classList.contains("open")) pushNavLayer("add");
   document.getElementById("addModal").classList.add("open");
 }
 
 document.getElementById("openAddBtn").onclick = () => {
   resetAddForm();
   setAddMode("url");
+  if (!document.getElementById("addModal").classList.contains("open")) pushNavLayer("add");
   document.getElementById("addModal").classList.add("open");
 };
-document.getElementById("closeAddBtn").onclick = () => document.getElementById("addModal").classList.remove("open");
+document.getElementById("closeAddBtn").onclick = () => { document.getElementById("addModal").classList.remove("open"); popNavLayerIfAny(); };
 
 document.getElementById("fImageFile").onchange = (e) => {
   const file = e.target.files?.[0];
@@ -1225,6 +1232,7 @@ document.getElementById("saveRecipeBtn").onclick = () => {
   };
   saveRecipeItem(recipe);
   document.getElementById("addModal").classList.remove("open");
+  popNavLayerIfAny();
   renderRecipes();
   showToast("레시피를 저장했어요!");
 };
@@ -1323,12 +1331,14 @@ function openMealPicker(slotKey) {
       if (val) localStorage.setItem("meal:" + activeMealSlotKey, val);
       else localStorage.removeItem("meal:" + activeMealSlotKey);
       document.getElementById("mealPickModal").classList.remove("open");
+      popNavLayerIfAny();
       renderMealPlan();
     };
   });
+  if (!document.getElementById("mealPickModal").classList.contains("open")) pushNavLayer("meal");
   document.getElementById("mealPickModal").classList.add("open");
 }
-document.getElementById("closeMealPickBtn").onclick = () => document.getElementById("mealPickModal").classList.remove("open");
+document.getElementById("closeMealPickBtn").onclick = () => { document.getElementById("mealPickModal").classList.remove("open"); popNavLayerIfAny(); };
 
 document.getElementById("mealToShopBtn").onclick = () => {
   const recipes = loadAllRecipes();
@@ -1378,6 +1388,38 @@ document.querySelectorAll(".nav-btn").forEach(btn => {
     if (tab === "shop") renderShopList();
     if (tab === "meal") renderMealPlan();
   };
+});
+
+
+/* HARDWARE BACK BUTTON NAVIGATION */
+let _skipPopClose = false;
+function pushNavLayer(name) {
+  try { history.pushState({ layer: name }, ""); } catch {}
+}
+function popNavLayerIfAny() {
+  if (history.state && history.state.layer) {
+    _skipPopClose = true;
+    history.back();
+  }
+}
+window.addEventListener("popstate", () => {
+  if (_skipPopClose) { _skipPopClose = false; return; }
+  const cookEl = document.getElementById("cookOverlay");
+  if (cookEl.classList.contains("open")) {
+    stopCookTimer();
+    cookEl.classList.remove("open");
+    return;
+  }
+  const mealEl = document.getElementById("mealPickModal");
+  if (mealEl.classList.contains("open")) { mealEl.classList.remove("open"); return; }
+  const addEl = document.getElementById("addModal");
+  if (addEl.classList.contains("open")) { addEl.classList.remove("open"); return; }
+  const detEl = document.getElementById("detailModal");
+  if (detEl.classList.contains("open")) { detEl.classList.remove("open"); return; }
+  const activeTab = document.querySelector(".nav-btn.active")?.dataset.tab;
+  if (activeTab && activeTab !== "recipes") {
+    document.querySelector(".nav-btn[data-tab=\"recipes\"]")?.click();
+  }
 });
 
 renderCategories();
